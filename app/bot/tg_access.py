@@ -26,6 +26,9 @@ class AiogramAccessClient:
     async def create_chat_invite_link(
         self, chat_id: int, *, creates_join_request: bool = True, name: str | None = None
     ) -> str:
+        # Paid access must never mint a direct-join invite.
+        if not creates_join_request:
+            creates_join_request = True
         link = await self.bot.create_chat_invite_link(
             chat_id,
             name=name,

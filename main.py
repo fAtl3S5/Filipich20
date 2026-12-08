@@ -94,10 +94,27 @@ def _set_telegram_webhook() -> None:
     path = os.environ.get("TELEGRAM_WEBHOOK_PATH", "/webhook")
     url = f"{base}{path}"
     secret = os.environ.get("TELEGRAM_WEBHOOK_SECRET", "")
+    import json
     import urllib.parse
     import urllib.request
 
-    data: dict[str, str] = {"url": url}
+    # Default Telegram webhook omits chat_member. We need it as a safety net when
+    # someone joins via a primary/unprotected invite without a join request.
+    allowed_updates = [
+        "message",
+        "edited_message",
+        "callback_query",
+        "chat_join_request",
+        "chat_member",
+        "my_chat_member",
+        "pre_checkout_query",
+        "purchased_paid_media",
+    ]
+    data: dict[str, str] = {
+        "url": url,
+        "allowed_updates": json.dumps(allowed_updates),
+        "drop_pending_updates": "false",
+    }
     if secret:
         data["secret_token"] = secret
     body = urllib.parse.urlencode(data).encode()
@@ -109,6 +126,7 @@ def _set_telegram_webhook() -> None:
     try:
         with urllib.request.urlopen(req, timeout=20) as resp:
             print(f"setWebhook -> {resp.status} url={url}", flush=True)
+            print(f"allowed_updates={allowed_updates}", flush=True)
     except Exception as exc:  # noqa: BLE001
         print(f"WARN setWebhook failed: {exc}", flush=True)
 
