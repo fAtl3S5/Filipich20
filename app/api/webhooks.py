@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import logging
 from typing import Any
 
+from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -12,6 +14,8 @@ from app.core.db import get_session
 from app.core.security import constant_time_equals
 from app.models.entities import OrderStatus
 from app.services.payments import process_yookassa_notification
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/webhooks", tags=["webhooks"])
 
@@ -51,7 +55,17 @@ async def _handle_telegram_update(
         raise HTTPException(status_code=503, detail="Bot not configured")
     from aiogram.types import Update
 
-    await dp.feed_update(bot, Update.model_validate(update))
+    try:
+        await dp.feed_update(bot, Update.model_validate(update))
+    except TelegramForbiddenError:
+        # User blocked the bot (or chat forbidden). ACK so Telegram drops the update
+        # instead of retrying forever with HTTP 500.
+        logger.info("telegram update ignored: bot blocked/forbidden")
+        return {"ok": True}
+    except TelegramBadRequest as exc:
+        # Stale chat/message — acknowledge to clear webhook backlog.
+        logger.info("telegram update ignored: bad request: %s", exc)
+        return {"ok": True}
     return {"ok": True}
 
 
