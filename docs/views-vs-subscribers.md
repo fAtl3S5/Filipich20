@@ -99,5 +99,13 @@ Discussion member count was **2** (owner + bot) while the channel had **3** — 
 
 ### Code follow-up shipped with this audit
 
-- `main.py`: `setWebhook` sends explicit `allowed_updates` including `chat_member` + `chat_join_request`.
-- `app/bot/tg_access.py`: never create invite links without join request.
+- GitHub `fAtl3S5/Filipich20`: branch `cursor/views-access-hardening-19f2` and `main` @ `4cf1984`
+  - `main.py`: `setWebhook` sends explicit `allowed_updates` including `chat_member` + `chat_join_request`
+  - `app/bot/tg_access.py`: never create invite links without join request
+  - `docs/views-vs-subscribers.md` in repo
+
+### Redeploy blocker (Bothost)
+
+At audit time Filippych container was **`stopped`** (`stopped_reason=free_policy`, since ~2026-12-05 15:56 UTC+3 / **18:56 Asia/Novosibirsk**). Domain routes return Traefik `404`. Free plan allows **1** running bot; **SECRET ROOM** (`bot_1793862581_9386_gleb23451245`) is currently `running`, so start/restart/archive redeploy of Filippych returns `plan_limit` / archive tariff error.
+
+Owner/coordinator must either upgrade Bothost or temporarily stop SECRET ROOM, then restart Filippych so the hardened webhook can come online. Until then join-request and ban-on-join handlers are offline regardless of GitHub tip.
